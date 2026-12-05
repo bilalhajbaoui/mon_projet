@@ -1,5 +1,10 @@
+
 pipeline {
     agent any
+
+    options {
+        skipDefaultCheckout(true)
+    }
 
     stages {
 
@@ -37,5 +42,24 @@ pipeline {
                 '''
             }
         }
+
+        stage('Secret Scanning - Gitleaks') {
+            steps {
+                sh '''
+                    gitleaks detect --source . --no-git --verbose
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the Console Output.'
+        }
     }
 }
+
