@@ -2,8 +2,8 @@
 pipeline {
     agent any
 
-    options {
-        skipDefaultCheckout(true)
+    environment {
+        VENV_DIR = "/tmp/mon-projet-venv-${BUILD_NUMBER}"
     }
 
     stages {
@@ -18,8 +18,8 @@ pipeline {
             steps {
                 sh '''
                     python3 --version
-                    python3 -m venv venv
-                    . venv/bin/activate
+                    python3 -m venv "$VENV_DIR"
+                    . "$VENV_DIR/bin/activate"
                     pip install -r requirements.txt
                 '''
             }
@@ -28,7 +28,7 @@ pipeline {
         stage('Unit Tests') {
             steps {
                 sh '''
-                    . venv/bin/activate
+                    . "$VENV_DIR/bin/activate"
                     PYTHONPATH=. pytest -v
                 '''
             }
@@ -37,7 +37,7 @@ pipeline {
         stage('SAST - Bandit') {
             steps {
                 sh '''
-                    . venv/bin/activate
+                    . "$VENV_DIR/bin/activate"
                     bandit -r src/
                 '''
             }
@@ -49,7 +49,6 @@ pipeline {
                     gitleaks detect \
                         --source . \
                         --no-git \
-                        --config .gitleaks.toml \
                         --verbose
                 '''
             }
@@ -62,9 +61,11 @@ pipeline {
         }
 
         failure {
-            echo 'Pipeline failed. Check the Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
+        }
+
+        always {
+            sh 'rm -rf "$VENV_DIR"'
         }
     }
 }
-
-
