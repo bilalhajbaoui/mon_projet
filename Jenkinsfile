@@ -46,7 +46,11 @@ pipeline {
         stage('Secret Scanning - Gitleaks') {
             steps {
                 sh '''
-                    gitleaks detect --source . --no-git --verbose
+                    gitleaks detect \
+                        --source . \
+                        --no-git \
+                        --config .gitleaks.toml \
+                        --verbose
                 '''
             }
         }
@@ -62,4 +66,5 @@ pipeline {
         }
     }
 }
+
 
