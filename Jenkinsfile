@@ -6,10 +6,15 @@ pipeline {
         VENV_DIR = "/tmp/mon-projet-venv-${BUILD_NUMBER}"
     }
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
 
         stage('Checkout') {
             steps {
+                deleteDir()
                 checkout scm
             }
         }
@@ -49,6 +54,7 @@ pipeline {
                     gitleaks detect \
                         --source . \
                         --no-git \
+                        --config .gitleaks.toml \
                         --verbose
                 '''
             }
@@ -61,7 +67,7 @@ pipeline {
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'Pipeline failed. Check the Console Output.'
         }
 
         always {
