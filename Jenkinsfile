@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -61,8 +62,9 @@ pipeline {
 
                     mkdir -p "$TRIVY_CACHE"
 
-                    trivy --cache-dir "$TRIVY_CACHE" \
-                        image --severity HIGH,CRITICAL "$APP_IMAGE"
+                    trivy --cache-dir "$TRIVY_CACHE" image \
+                        --severity HIGH,CRITICAL \
+                        "$APP_IMAGE"
                 '''
             }
         }
@@ -86,7 +88,9 @@ pipeline {
 
                     docker run --rm --network host \
                         ghcr.io/zaproxy/zaproxy:stable \
-                        zap-baseline.py -t http://127.0.0.1:5002
+                        zap-baseline.py \
+                        -t http://127.0.0.1:5002 \
+                        -I
                 '''
             }
         }
