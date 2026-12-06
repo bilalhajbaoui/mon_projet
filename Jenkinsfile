@@ -1,3 +1,4 @@
+k
 pipeline {
     agent any
 
@@ -5,6 +6,7 @@ pipeline {
         VENV_DIR = "/tmp/mon-projet-venv-${BUILD_NUMBER}"
         APP_IMAGE = "mon_app:latest"
         APP_CONTAINER = "mon-app-test"
+        TRIVY_CACHE = "/dev/shm/trivy-cache-${BUILD_NUMBER}"
     }
 
     options {
@@ -47,7 +49,9 @@ pipeline {
 
         stage('Secrets Scan - Gitleaks') {
             steps {
-                sh 'gitleaks detect --source . --verbose'
+                sh '''
+                    gitleaks detect --source . --verbose
+                '''
             }
         }
 
@@ -55,7 +59,11 @@ pipeline {
             steps {
                 sh '''
                     docker build -t "$APP_IMAGE" .
-                    trivy image --severity HIGH,CRITICAL "$APP_IMAGE"
+
+                    mkdir -p "$TRIVY_CACHE"
+
+                    trivy --cache-dir "$TRIVY_CACHE" \
+                        image --severity HIGH,CRITICAL "$APP_IMAGE"
                 '''
             }
         }
@@ -68,7 +76,7 @@ pipeline {
                     docker run -d --name "$APP_CONTAINER" \
                         -p 5002:5001 "$APP_IMAGE"
 
-                    for i in $(seq 1 20); do
+                    for i in $(seq 1 30); do
                         if curl -fsS http://127.0.0.1:5002 >/dev/null; then
                             break
                         fi
@@ -98,7 +106,9 @@ pipeline {
             sh '''
                 docker rm -f "$APP_CONTAINER" 2>/dev/null || true
                 rm -rf "$VENV_DIR"
+                rm -rf "$TRIVY_CACHE"
             '''
         }
     }
 }
+
